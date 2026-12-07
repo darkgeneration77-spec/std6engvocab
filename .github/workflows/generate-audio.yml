@@ -1,0 +1,32 @@
+name: Generate UK vocabulary MP3
+on:
+  push:
+    paths:
+      - '.github/workflows/generate-audio.yml'
+      - 'scripts/generate_audio.py'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: vocabulary-audio
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install edge-tts
+      - run: python scripts/generate_audio.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate British English vocabulary MP3"
+            git push
+          fi
