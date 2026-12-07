@@ -1,0 +1,33 @@
+name: Generate UK example sentence MP3
+on:
+  push:
+    paths:
+      - '.github/workflows/generate-examples.yml'
+      - 'scripts/generate_examples.py'
+      - 'vocab-details-*.js'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: example-audio
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install edge-tts
+      - run: python scripts/generate_examples.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio-examples/
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate British English example sentence MP3"
+            git pull --rebase
+            git push
+          fi
